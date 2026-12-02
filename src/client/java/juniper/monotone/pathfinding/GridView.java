@@ -10,14 +10,14 @@ import java.util.concurrent.LinkedBlockingQueue;
 import juniper.monotone.pathfinding.PathFind.Tile;
 import juniper.monotone.pathfinding.PathFind.Tile.TILE_TYPE;
 import juniper.monotone.util.ArrayUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.EmptyChunk;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.util.Mth;
+import juniper.monotone.util.Tuple;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
 
 /**
  * Provides a way for non-render threads to access the world in a thread safe manner
@@ -27,14 +27,14 @@ public class GridView {
     private final ChunkPos start;
     private final float targetAngle;
 
-    private Map<ChunkPos, Pair<CountDownLatch, Tile[][][]>> chunks = new HashMap<>();
+    private Map<ChunkPos, Tuple<CountDownLatch, Tile[][][]>> chunks = new HashMap<>();
     private BlockingQueue<ChunkPos> toProcess = new LinkedBlockingQueue<>();
 
-    public GridView(World world, ChunkPos start, ChunkPos target) {
-        this.minY = world.getBottomY();
-        this.maxY = world.getBottomY() + world.getHeight() - 1;
+    public GridView(Level world, ChunkPos start, ChunkPos target) {
+        this.minY = world.getMinY();
+        this.maxY = world.getMinY() + world.getHeight() - 1;
         this.start = start;
-        this.targetAngle = (float) Math.toDegrees(Math.atan2(target.z - start.z, target.x - start.x));
+        this.targetAngle = (float) Math.toDegrees(Math.atan2(target.z() - start.z(), target.x() - start.x()));
     }
 
     public Tile getTile(Vec3i pos) throws InterruptedException {
@@ -42,33 +42,33 @@ public class GridView {
             return new Tile(TILE_TYPE.OUT_OF_BOUNDS);
         }
 
-        ChunkPos cp = new ChunkPos(new BlockPos(pos));
-        Pair<CountDownLatch, Tile[][][]> chunk = chunks.get(cp);
+        ChunkPos cp = ChunkPos.containing(BlockPos.ZERO.offset(pos));
+        Tuple<CountDownLatch, Tile[][][]> chunk = chunks.get(cp);
 
         if (chunk == null) {
-            chunk = new Pair<>(new CountDownLatch(1), null);
+            chunk = new Tuple<>(new CountDownLatch(1), null);
             chunks.put(cp, chunk);
             toProcess.add(cp);
         }
-        chunk.getLeft().await();
+        chunk.getA().await();
 
-        return ArrayUtil.get(chunk.getRight(), pos.subtract(getMinPos(cp)));
+        return ArrayUtil.get(chunk.getB(), pos.subtract(getMinPos(cp)));
     }
 
     public Vec3i getClosestReachablePos(Vec3i target) {
         Vec3i minPos = null;
         double minDistSqr = Double.POSITIVE_INFINITY;
-        for (Entry<ChunkPos, Pair<CountDownLatch, Tile[][][]>> e : chunks.entrySet()) {
-            if (e.getValue().getLeft().getCount() != 0) {
+        for (Entry<ChunkPos, Tuple<CountDownLatch, Tile[][][]>> e : chunks.entrySet()) {
+            if (e.getValue().getA().getCount() != 0) {
                 continue;
             }
-            Tile[][][] chunk = e.getValue().getRight();
+            Tile[][][] chunk = e.getValue().getB();
             for (int x = 0; x < chunk.length; ++x) {
                 for (int y = 0; y < chunk[x].length; ++y) {
                     for (int z = 0; z < chunk[x][y].length; ++z) {
                         Tile t = chunk[x][y][z];
-                        BlockPos pos = getMinPos(e.getKey()).add(x, y, z);
-                        double distSqr = target.getSquaredDistance(pos);
+                        BlockPos pos = getMinPos(e.getKey()).offset(x, y, z);
+                        double distSqr = target.distSqr(pos);
                         if (distSqr < minDistSqr && t.cost < Integer.MAX_VALUE) {
                             minDistSqr = distSqr;
                             minPos = pos;
@@ -86,45 +86,45 @@ public class GridView {
     /**
      * Runs processing that needs to be done on the main (client) thread
      */
-    public void processMainThread(MinecraftClient client) {
+    public void processMainThread(Minecraft client) {
         ChunkPos cp = toProcess.poll();
         if (cp == null) {
             return;
         }
-        Vec3i size = getMaxPos(cp).subtract(getMinPos(cp)).add(1, 1, 1);
+        Vec3i size = getMaxPos(cp).subtract(getMinPos(cp)).offset(1, 1, 1);
         Tile[][][] grid = new Tile[size.getX()][size.getY()][size.getZ()];
-        if ((!radiusCheck(cp) && !angleCheck(cp)) || client.world.getChunk(cp.x, cp.z) instanceof EmptyChunk) {
-            for (BlockPos pos : BlockPos.iterate(getMinPos(cp), getMaxPos(cp))) {
+        if ((!radiusCheck(cp) && !angleCheck(cp)) || client.level.getChunk(cp.x(), cp.z()) instanceof EmptyLevelChunk) {
+            for (BlockPos pos : BlockPos.betweenClosed(getMinPos(cp), getMaxPos(cp))) {
                 ArrayUtil.set(grid, pos.subtract(getMinPos(cp)), new Tile(TILE_TYPE.OUT_OF_BOUNDS));
             }
         } else {
-            for (BlockPos pos : BlockPos.iterate(getMinPos(cp), getMaxPos(cp))) {
+            for (BlockPos pos : BlockPos.betweenClosed(getMinPos(cp), getMaxPos(cp))) {
                 TILE_TYPE tt = TILE_TYPE.OBSTACLE;
-                if (client.world.getBlockState(pos).getCollisionShape(client.world, pos).isEmpty()) {
+                if (client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty()) {
                     tt = TILE_TYPE.EMPTY;
-                } else if (client.world.isTopSolid(pos, client.player)) {
+                } else if (client.level.loadedAndEntityCanStandOn(pos, client.player)) {
                     tt = TILE_TYPE.FLOOR;
                 }
                 ArrayUtil.set(grid, pos.subtract(getMinPos(cp)), new Tile(tt));
             }
         }
 
-        chunks.get(cp).setRight(grid);
-        chunks.get(cp).getLeft().countDown();
+        chunks.get(cp).setB(grid);
+        chunks.get(cp).getA().countDown();
     }
 
     /**
      * @return The most negative possible BlockPos in a ChunkPos, inclusive
      */
     public BlockPos getMinPos(ChunkPos cp) {
-        return cp.getStartPos().withY(minY);
+        return cp.getWorldPosition().atY(minY);
     }
 
     /**
      * @return The most positive possible BlockPos in a ChunkPos, inclusive
      */
     public BlockPos getMaxPos(ChunkPos cp) {
-        return new BlockPos(cp.getEndX(), maxY, cp.getEndZ());
+        return new BlockPos(cp.getMaxBlockX(), maxY, cp.getMaxBlockZ());
     }
 
     public boolean hasTileType(Vec3i pos, TILE_TYPE type) throws InterruptedException {
@@ -140,14 +140,14 @@ public class GridView {
     }
 
     private boolean angleCheck(ChunkPos cp) {
-        float angle = (float) Math.toDegrees(Math.atan2(cp.z - start.z, cp.x - start.x));
-        float angleBetween = MathHelper.angleBetween(targetAngle, angle);
+        float angle = (float) Math.toDegrees(Math.atan2(cp.z() - start.z(), cp.x() - start.x()));
+        float angleBetween = Mth.degreesDifferenceAbs(targetAngle, angle);
         float searchAngle = PathFind.getSearchAngle() / 2;
         return angleBetween <= searchAngle;
     }
 
     private boolean radiusCheck(ChunkPos cp) {
         float sr = PathFind.getSearchRadius();
-        return start.getSquaredDistance(cp) <= sr * sr;
+        return start.distanceSquared(cp) <= sr * sr;
     }
 }

@@ -7,10 +7,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class WaitTask implements Task {
     private int ticksLeft;
@@ -20,11 +20,11 @@ public class WaitTask implements Task {
     }
 
     @Override
-    public void prepare(MinecraftClient client) {
+    public void prepare(Minecraft client) {
     }
 
     @Override
-    public boolean tick(MinecraftClient client) {
+    public boolean tick(Minecraft client) {
         --ticksLeft;
         return ticksLeft <= 0;
     }
@@ -35,7 +35,7 @@ public class WaitTask implements Task {
     }
 
     public static class WaitTaskFactory implements TaskFactory<WaitTask> {
-        public static final RequiredArgumentBuilder<FabricClientCommandSource, Integer> TICKS_ARG = ClientCommandManager.argument("ticks", IntegerArgumentType.integer());
+        public static final RequiredArgumentBuilder<FabricClientCommandSource, Integer> TICKS_ARG = ClientCommands.argument("ticks", IntegerArgumentType.integer());
 
         @Override
         public String getTaskName() {
@@ -43,8 +43,8 @@ public class WaitTask implements Task {
         }
 
         @Override
-        public Text getDescription() {
-            return Text.literal("Wait a number of ticks");
+        public Component getDescription() {
+            return Component.literal("Wait a number of ticks");
         }
 
         @Override

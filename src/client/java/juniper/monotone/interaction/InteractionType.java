@@ -1,15 +1,14 @@
 package juniper.monotone.interaction;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
 
-import net.minecraft.util.StringIdentifiable;
-
-public enum InteractionType implements StringIdentifiable {
+public enum InteractionType implements StringRepresentable {
     PLACE("place"), BREAK("break");
 
     public static final Codec<InteractionType> CODEC;
     static {
-        CODEC = StringIdentifiable.createCodec(InteractionType::values);
+        CODEC = StringRepresentable.fromEnum(InteractionType::values);
     }
     private final String id;
 
@@ -18,7 +17,7 @@ public enum InteractionType implements StringIdentifiable {
     }
 
     @Override
-    public String asString() {
+    public String getSerializedName() {
         return id;
     }
 

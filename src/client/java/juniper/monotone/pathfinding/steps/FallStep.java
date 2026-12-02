@@ -3,9 +3,9 @@ package juniper.monotone.pathfinding.steps;
 import juniper.monotone.pathfinding.GridView;
 import juniper.monotone.pathfinding.PathFind.Tile.TILE_TYPE;
 import juniper.monotone.task.InputManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 
 public class FallStep implements SmoothStep {
     public Vec3i offset;
@@ -16,11 +16,11 @@ public class FallStep implements SmoothStep {
 
     @Override
     public Vec3i getNewPos(GridView grid, Vec3i oldPos) throws InterruptedException {
-        Vec3i newPos = oldPos.add(offset);
-        if (!grid.hasTileType(newPos.down(), TILE_TYPE.FLOOR)) {
+        Vec3i newPos = oldPos.offset(offset);
+        if (!grid.hasTileType(newPos.below(), TILE_TYPE.FLOOR)) {
             return null;
         }
-        for (BlockPos p : BlockPos.iterate(new BlockPos(newPos), new BlockPos(newPos).withY(oldPos.getY() + 1))) {
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.ZERO.offset(newPos), BlockPos.ZERO.offset(newPos).atY(oldPos.getY() + 1))) {
             if (!grid.hasTileType(p, TILE_TYPE.EMPTY)) {
                 return null;
             }
@@ -29,10 +29,10 @@ public class FallStep implements SmoothStep {
     }
 
     @Override
-    public boolean tick(MinecraftClient client, Vec3i destination) {
-        if (client.player.getBlockPos().equals(destination)) {
+    public boolean tick(Minecraft client, Vec3i destination) {
+        if (client.player.blockPosition().equals(destination)) {
             return true;
-        } else if (client.player.getBlockPos().withY(destination.getY()).equals(destination)) {
+        } else if (client.player.blockPosition().atY(destination.getY()).equals(destination)) {
             InputManager.forward = false;
             return false;
         }

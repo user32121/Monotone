@@ -6,52 +6,52 @@ import juniper.monotone.Monotone;
 import juniper.monotone.interaction.InteractionType;
 import juniper.monotone.interaction.MaskDisplayType;
 import juniper.monotone.interaction.RegionMask;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.DrawStyle;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.debug.DebugRenderer.Renderer;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-import net.minecraft.world.debug.DebugDataStore;
-import net.minecraft.world.debug.gizmo.GizmoDrawing;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.debug.DebugRenderer.SimpleDebugRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.ARGB;
+import juniper.monotone.util.Tuple;
+import net.minecraft.util.debug.DebugValueAccess;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-public class InteractionMaskDebugRenderer implements Renderer {
+public class InteractionMaskDebugRenderer implements SimpleDebugRenderer {
     @Override
-    public void render(double cameraX, double cameraY, double cameraZ, DebugDataStore store, Frustum frustum,
+    public void emitGizmos(double cameraX, double cameraY, double cameraZ, DebugValueAccess store, Frustum frustum,
             float tickProgress) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        World world = client.world;
+        Minecraft client = Minecraft.getInstance();
+        Level world = client.level;
         for (InteractionType it : Monotone.CONFIG.interactionMask.keySet()) {
             MaskDisplayType mdt = Monotone.CONFIG.interactionMaskDisplay.getOrDefault(it, MaskDisplayType.UNMATCHING);
-            Vec3d col;
-            Predicate<Pair<BlockPos, BlockState>> blockRenderPredicate;
+            Vec3 col;
+            Predicate<Tuple<BlockPos, BlockState>> blockRenderPredicate;
             if (it.equals(InteractionType.BREAK)) {
-                col = new Vec3d(1, 0, 0);
-                blockRenderPredicate = pair -> !world.getBlockState(pair.getLeft()).isAir();
+                col = new Vec3(1, 0, 0);
+                blockRenderPredicate = pair -> !world.getBlockState(pair.getA()).isAir();
             } else if (it.equals(InteractionType.PLACE)) {
-                col = new Vec3d(0, 1, 0);
+                col = new Vec3(0, 1, 0);
                 blockRenderPredicate = pair -> {
-                    BlockState state = world.getBlockState(pair.getLeft());
-                    return pair.getRight() == null ? state.isAir() : state != pair.getRight();
+                    BlockState state = world.getBlockState(pair.getA());
+                    return pair.getB() == null ? state.isAir() : state != pair.getB();
                 };
             } else {
                 continue;
             }
             for (RegionMask rm : Monotone.CONFIG.interactionMask.get(it)) {
                 if (mdt.equals(MaskDisplayType.BOUNDS)) {
-                    Pair<BlockPos, BlockPos> bounds = rm.getBounds();
-                    GizmoDrawing.box(Box.enclosing(bounds.getLeft(), bounds.getRight()),
-                            DrawStyle.filled(ColorHelper.withAlpha(0.5f, ColorHelper.getArgb(col))));
+                    Tuple<BlockPos, BlockPos> bounds = rm.getBounds();
+                    Gizmos.cuboid(AABB.encapsulatingFullBlocks(bounds.getA(), bounds.getB()),
+                            GizmoStyle.fill(ARGB.color(0.5f, ARGB.color(col))));
                 } else if (mdt.equals(MaskDisplayType.UNMATCHING)) {
-                    for (Pair<BlockPos, BlockState> pair : rm) {
+                    for (Tuple<BlockPos, BlockState> pair : rm) {
                         if (blockRenderPredicate.test(pair)) {
-                            GizmoDrawing.box(new Box(pair.getLeft()).offset(-cameraX, -cameraY, -cameraZ),
-                                    DrawStyle.filled(ColorHelper.withAlpha(0.5f, ColorHelper.getArgb(col))));
+                            Gizmos.cuboid(new AABB(pair.getA()).move(-cameraX, -cameraY, -cameraZ),
+                                    GizmoStyle.fill(ARGB.color(0.5f, ARGB.color(col))));
                         }
                     }
                 }

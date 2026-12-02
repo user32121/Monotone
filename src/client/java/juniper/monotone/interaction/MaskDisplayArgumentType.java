@@ -1,8 +1,8 @@
 package juniper.monotone.interaction;
 
-import net.minecraft.command.argument.EnumArgumentType;
+import net.minecraft.commands.arguments.StringRepresentableArgument;
 
-public class MaskDisplayArgumentType extends EnumArgumentType<MaskDisplayType> {
+public class MaskDisplayArgumentType extends StringRepresentableArgument<MaskDisplayType> {
     public MaskDisplayArgumentType() {
         super(MaskDisplayType.CODEC, MaskDisplayType::values);
     }

@@ -3,8 +3,8 @@ package juniper.monotone.pathfinding.steps;
 import juniper.monotone.pathfinding.GridView;
 import juniper.monotone.pathfinding.PathFind.Tile.TILE_TYPE;
 import juniper.monotone.task.InputManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Vec3i;
 
 public class JumpStep implements SmoothStep {
     public Vec3i offset;
@@ -15,16 +15,16 @@ public class JumpStep implements SmoothStep {
 
     @Override
     public Vec3i getNewPos(GridView grid, Vec3i oldPos) throws InterruptedException {
-        Vec3i newPos = oldPos.add(offset);
-        if (!grid.hasTileType(oldPos.up().up(), TILE_TYPE.EMPTY) || !grid.hasTileType(newPos, TILE_TYPE.EMPTY) || !grid.hasTileType(newPos.up(), TILE_TYPE.EMPTY)
-                || !grid.hasTileType(newPos.down(), TILE_TYPE.FLOOR)) {
+        Vec3i newPos = oldPos.offset(offset);
+        if (!grid.hasTileType(oldPos.above().above(), TILE_TYPE.EMPTY) || !grid.hasTileType(newPos, TILE_TYPE.EMPTY) || !grid.hasTileType(newPos.above(), TILE_TYPE.EMPTY)
+                || !grid.hasTileType(newPos.below(), TILE_TYPE.FLOOR)) {
             return null;
         }
         return newPos;
     }
 
     @Override
-    public boolean tick(MinecraftClient client, Vec3i destination) {
+    public boolean tick(Minecraft client, Vec3i destination) {
         InputManager.jump = true;
         boolean ret = SmoothStep.super.tick(client, destination);
         if (ret) {

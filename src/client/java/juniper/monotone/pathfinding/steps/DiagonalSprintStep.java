@@ -2,8 +2,8 @@ package juniper.monotone.pathfinding.steps;
 
 import juniper.monotone.pathfinding.GridView;
 import juniper.monotone.pathfinding.PathFind.Tile.TILE_TYPE;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 
 public class DiagonalSprintStep extends SprintStep {
     public DiagonalSprintStep(Vec3i offset) {
@@ -12,9 +12,9 @@ public class DiagonalSprintStep extends SprintStep {
 
     @Override
     public Vec3i getNewPos(GridView grid, Vec3i oldPos) throws InterruptedException {
-        Vec3i newPos = oldPos.add(offset);
-        for (BlockPos p : BlockPos.iterate(new BlockPos(oldPos), new BlockPos(newPos))) {
-            if (!grid.hasTileType(p, TILE_TYPE.EMPTY) || !grid.hasTileType(p.up(), TILE_TYPE.EMPTY) || !grid.hasTileType(p.down(), TILE_TYPE.FLOOR)) {
+        Vec3i newPos = oldPos.offset(offset);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.ZERO.offset(oldPos), BlockPos.ZERO.offset(newPos))) {
+            if (!grid.hasTileType(p, TILE_TYPE.EMPTY) || !grid.hasTileType(p.above(), TILE_TYPE.EMPTY) || !grid.hasTileType(p.below(), TILE_TYPE.FLOOR)) {
                 return null;
             }
         }

@@ -8,11 +8,11 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
 import juniper.monotone.mixin.MouseInputAccessor;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 public class SpinTask implements Task {
     private float rotation;
@@ -23,18 +23,18 @@ public class SpinTask implements Task {
     }
 
     @Override
-    public void prepare(MinecraftClient client) {
-        targetYaw = client.player.getYaw() + rotation;
+    public void prepare(Minecraft client) {
+        targetYaw = client.player.getYRot() + rotation;
     }
 
     @Override
-    public boolean tick(MinecraftClient client) {
-        double move = MathHelper.sign(targetYaw - client.player.getYaw());
-        if (move != MathHelper.sign(rotation)) {
+    public boolean tick(Minecraft client) {
+        double move = Mth.sign(targetYaw - client.player.getYRot());
+        if (move != Mth.sign(rotation)) {
             return true;
         }
-        MouseInputAccessor mia = (MouseInputAccessor) (Object) client.mouse;
-        mia.setCursorDeltaX(mia.getCursorDeltaX() + move * 30);
+        MouseInputAccessor mia = (MouseInputAccessor) (Object) client.mouseHandler;
+        mia.setAccumulatedDX(mia.getAccumulatedDX() + move * 30);
         //finish when rotation changes sign
         return false;
     }
@@ -45,7 +45,7 @@ public class SpinTask implements Task {
     }
 
     public static class SpinTaskFactory implements TaskFactory<SpinTask> {
-        public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> DEGREES_ARG = ClientCommandManager.argument("degrees", FloatArgumentType.floatArg());
+        public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> DEGREES_ARG = ClientCommands.argument("degrees", FloatArgumentType.floatArg());
 
         @Override
         public String getTaskName() {
@@ -53,8 +53,8 @@ public class SpinTask implements Task {
         }
 
         @Override
-        public Text getDescription() {
-            return Text.literal("Spin a certain amount of degrees");
+        public Component getDescription() {
+            return Component.literal("Spin a certain amount of degrees");
         }
 
         @Override

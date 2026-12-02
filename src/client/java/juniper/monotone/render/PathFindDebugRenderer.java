@@ -5,16 +5,16 @@ import java.util.List;
 
 import juniper.monotone.pathfinding.PathFind;
 import juniper.monotone.pathfinding.PathFind.Tile;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.debug.DebugRenderer.Renderer;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.debug.DebugDataStore;
-import net.minecraft.world.debug.gizmo.GizmoDrawing;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.debug.DebugRenderer.SimpleDebugRenderer;
+import net.minecraft.core.Vec3i;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.ARGB;
+import juniper.monotone.util.Tuple;
+import net.minecraft.util.debug.DebugValueAccess;
+import net.minecraft.world.phys.Vec3;
 
-public class PathFindDebugRenderer implements Renderer {
+public class PathFindDebugRenderer implements SimpleDebugRenderer {
     private List<PathFind> paths = new ArrayList<>();
 
     public void addPath(PathFind path) {
@@ -22,7 +22,7 @@ public class PathFindDebugRenderer implements Renderer {
     }
 
     @Override
-    public void render(double cameraX, double cameraY, double cameraZ, DebugDataStore store, Frustum frustum,
+    public void emitGizmos(double cameraX, double cameraY, double cameraZ, DebugValueAccess store, Frustum frustum,
             float tickProgress) {
         if (!PathFind.getShowPath()) {
             return;
@@ -32,11 +32,11 @@ public class PathFindDebugRenderer implements Renderer {
             if (path.path == null) {
                 continue;
             }
-            Vec3d prev = null;
-            for (Pair<Vec3i, Tile> cur : path.path) {
-                Vec3d pos = Vec3d.ofCenter(cur.getLeft());
+            Vec3 prev = null;
+            for (Tuple<Vec3i, Tile> cur : path.path) {
+                Vec3 pos = Vec3.atCenterOf(cur.getA());
                 if (prev != null) {
-                    GizmoDrawing.line(prev, pos, ColorHelper.getArgb(255, 0, 255, 0));
+                    Gizmos.line(prev, pos, ARGB.color(255, 0, 255, 0));
                 }
                 prev = pos;
             }

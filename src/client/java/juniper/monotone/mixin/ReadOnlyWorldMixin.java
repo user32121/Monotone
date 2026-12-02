@@ -11,19 +11,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import juniper.monotone.mixinInterface.ReadOnlyWorldInterface;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import juniper.monotone.util.Tuple;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 
-@Mixin(ClientWorld.class)
+@Mixin(ClientLevel.class)
 public abstract class ReadOnlyWorldMixin implements ReadOnlyWorldInterface {
     private boolean enabled = false;
-    private List<Pair<BlockPos, BlockState>> blockChanges = new ArrayList<>();
+    private List<Tuple<BlockPos, BlockState>> blockChanges = new ArrayList<>();
 
     @Override
     public void enable() {
@@ -36,7 +36,7 @@ public abstract class ReadOnlyWorldMixin implements ReadOnlyWorldInterface {
     }
 
     @Override
-    public List<Pair<BlockPos, BlockState>> getBlockChanges() {
+    public List<Tuple<BlockPos, BlockState>> getBlockChanges() {
         return blockChanges;
     }
 
@@ -45,18 +45,18 @@ public abstract class ReadOnlyWorldMixin implements ReadOnlyWorldInterface {
         blockChanges.clear();
     }
 
-    @Inject(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;II)Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("HEAD"), cancellable = true)
     private void setBlockState(BlockPos pos, BlockState state, int flags, int maxUpdateDepth,
             CallbackInfoReturnable<Boolean> info) {
         if (enabled) {
-            blockChanges.add(new Pair<BlockPos, BlockState>(pos, state));
+            blockChanges.add(new Tuple<BlockPos, BlockState>(pos, state));
             info.setReturnValue(true);
         }
     }
 
-    @Inject(method = "playSound(Lnet/minecraft/entity/Entity;DDDLnet/minecraft/registry/entry/RegistryEntry;Lnet/minecraft/sound/SoundCategory;FFJ)V", at = @At("HEAD"), cancellable = true)
-    private void playSound(@Nullable Entity source, double x, double y, double z, RegistryEntry<SoundEvent> sound,
-            SoundCategory category, float volume, float pitch, long seed, CallbackInfo info) {
+    @Inject(method = "playSeededSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/core/Holder;Lnet/minecraft/sounds/SoundSource;FFJ)V", at = @At("HEAD"), cancellable = true)
+    private void playSound(@Nullable Entity source, double x, double y, double z, Holder<SoundEvent> sound,
+            SoundSource category, float volume, float pitch, long seed, CallbackInfo info) {
         if (enabled) {
             info.cancel();
         }

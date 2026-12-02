@@ -1,21 +1,20 @@
 package juniper.monotone.mixin;
 
+import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import net.minecraft.client.Mouse;
-
-@Mixin(Mouse.class)
+@Mixin(MouseHandler.class)
 public interface MouseInputAccessor {
     @Accessor
-    public double getCursorDeltaX();
+    public double getAccumulatedDX();
 
     @Accessor
-    public double getCursorDeltaY();
+    public double getAccumulatedDY();
 
     @Accessor
-    public void setCursorDeltaX(double value);
+    public void setAccumulatedDX(double value);
 
     @Accessor
-    public void setCursorDeltaY(double value);
+    public void setAccumulatedDY(double value);
 }

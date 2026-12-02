@@ -22,22 +22,22 @@ import juniper.monotone.pathfinding.steps.JumpStep;
 import juniper.monotone.pathfinding.steps.ParkourStep;
 import juniper.monotone.pathfinding.steps.SprintStep;
 import juniper.monotone.pathfinding.steps.Step;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import juniper.monotone.util.Tuple;
 
 /**
  * Runs pathfinding in a separate threads
  */
 public class PathFind extends Thread {
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> INTERVAL_ARG = ClientCommandManager.argument("seconds", IntegerArgumentType.integer(1));
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> RADIUS_ARG = ClientCommandManager.argument("chunks", FloatArgumentType.floatArg(0));
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> ANGLE_ARG = ClientCommandManager.argument("degrees", FloatArgumentType.floatArg(0));
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> ENABLED_ARG = ClientCommandManager.argument("enabled", BoolArgumentType.bool());
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> INTERVAL_ARG = ClientCommands.argument("seconds", IntegerArgumentType.integer(1));
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> RADIUS_ARG = ClientCommands.argument("chunks", FloatArgumentType.floatArg(0));
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> ANGLE_ARG = ClientCommands.argument("degrees", FloatArgumentType.floatArg(0));
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, ?> ENABLED_ARG = ClientCommands.argument("enabled", BoolArgumentType.bool());
 
     private static final int HEURISTIC_ESTIMATED_COST = 10;
     private static final List<Step> STEPS = new ArrayList<>();
@@ -75,9 +75,9 @@ public class PathFind extends Thread {
 
         //TODO distance 5 jumps (4 block gap)
         //currently it seems incapable of jumping those gaps for some reason
-        for (BlockPos offset : BlockPos.iterate(-4, -1, -4, 4, 1, 4)) {
-            if (!offset.isWithinDistance(Vec3i.ZERO, 1) && offset.isWithinDistance(Vec3i.ZERO, 4.001)) {
-                STEPS.add(new ParkourStep(new BlockPos(offset)));
+        for (BlockPos offset : BlockPos.betweenClosed(-4, -1, -4, 4, 1, 4)) {
+            if (!offset.closerThan(Vec3i.ZERO, 1) && offset.closerThan(Vec3i.ZERO, 4.001)) {
+                STEPS.add(new ParkourStep(BlockPos.ZERO.offset(offset)));
             }
         }
     }
@@ -99,23 +99,23 @@ public class PathFind extends Thread {
 
     public static int setNotifyInterval(CommandContext<FabricClientCommandSource> ctx) {
         Monotone.CONFIG.pathfindNotifyIntervalSeconds = IntegerArgumentType.getInteger(ctx, INTERVAL_ARG.getName());
-        ctx.getSource().sendFeedback(Text.literal(String.format("Set pathfinding notify interval to %s seconds", Monotone.CONFIG.pathfindNotifyIntervalSeconds)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Set pathfinding notify interval to %s seconds", Monotone.CONFIG.pathfindNotifyIntervalSeconds)));
         return 1;
     }
 
     public static int getNotifyInterval(CommandContext<FabricClientCommandSource> ctx) {
-        ctx.getSource().sendFeedback(Text.literal(String.format("Pathfinding notify interval is set to %s seconds", Monotone.CONFIG.pathfindNotifyIntervalSeconds)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Pathfinding notify interval is set to %s seconds", Monotone.CONFIG.pathfindNotifyIntervalSeconds)));
         return 1;
     }
 
     public static int setSearchRadius(CommandContext<FabricClientCommandSource> ctx) {
         Monotone.CONFIG.pathfindSearchRadiusChunks = FloatArgumentType.getFloat(ctx, RADIUS_ARG.getName());
-        ctx.getSource().sendFeedback(Text.literal(String.format("Set pathfinding maximum search radius to %s chunks", Monotone.CONFIG.pathfindSearchRadiusChunks)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Set pathfinding maximum search radius to %s chunks", Monotone.CONFIG.pathfindSearchRadiusChunks)));
         return 1;
     }
 
     public static int getSearchRadius(CommandContext<FabricClientCommandSource> ctx) {
-        ctx.getSource().sendFeedback(Text.literal(String.format("Pathfinding maximum search radius is set to %s chunks", Monotone.CONFIG.pathfindSearchRadiusChunks)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Pathfinding maximum search radius is set to %s chunks", Monotone.CONFIG.pathfindSearchRadiusChunks)));
         return 1;
     }
 
@@ -125,12 +125,12 @@ public class PathFind extends Thread {
 
     public static int setSearchAngle(CommandContext<FabricClientCommandSource> ctx) {
         Monotone.CONFIG.pathfindSearchAngleDegrees = FloatArgumentType.getFloat(ctx, ANGLE_ARG.getName());
-        ctx.getSource().sendFeedback(Text.literal(String.format("Set pathfinding search angle to %s degrees", Monotone.CONFIG.pathfindSearchAngleDegrees)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Set pathfinding search angle to %s degrees", Monotone.CONFIG.pathfindSearchAngleDegrees)));
         return 1;
     }
 
     public static int getSearchAngle(CommandContext<FabricClientCommandSource> ctx) {
-        ctx.getSource().sendFeedback(Text.literal(String.format("Pathfinding search angle is set to %s degrees", Monotone.CONFIG.pathfindSearchAngleDegrees)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Pathfinding search angle is set to %s degrees", Monotone.CONFIG.pathfindSearchAngleDegrees)));
         return 1;
     }
 
@@ -140,12 +140,12 @@ public class PathFind extends Thread {
 
     public static int setShowPath(CommandContext<FabricClientCommandSource> ctx) {
         Monotone.CONFIG.pathfindShowPath = BoolArgumentType.getBool(ctx, ENABLED_ARG.getName());
-        ctx.getSource().sendFeedback(Text.literal(String.format("Set show path to %s", Monotone.CONFIG.pathfindShowPath)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Set show path to %s", Monotone.CONFIG.pathfindShowPath)));
         return 1;
     }
 
     public static int getShowPath(CommandContext<FabricClientCommandSource> ctx) {
-        ctx.getSource().sendFeedback(Text.literal(String.format("Show path is set to %s", Monotone.CONFIG.pathfindShowPath)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Show path is set to %s", Monotone.CONFIG.pathfindShowPath)));
         return 1;
     }
 
@@ -153,8 +153,8 @@ public class PathFind extends Thread {
         return Monotone.CONFIG.pathfindShowPath;
     }
 
-    public List<Pair<Vec3i, Tile>> path;
-    public BlockingQueue<Text> feedback = new LinkedBlockingQueue<>();
+    public List<Tuple<Vec3i, Tile>> path;
+    public BlockingQueue<Component> feedback = new LinkedBlockingQueue<>();
 
     private Vec3i start;
     private Vec3i target;
@@ -182,8 +182,8 @@ public class PathFind extends Thread {
                 } catch (InterruptedException e) {
                     return 0;
                 }
-                int heuristic1 = HEURISTIC_ESTIMATED_COST * v1.getManhattanDistance(target);
-                int heuristic2 = HEURISTIC_ESTIMATED_COST * v2.getManhattanDistance(target);
+                int heuristic1 = HEURISTIC_ESTIMATED_COST * v1.distManhattan(target);
+                int heuristic2 = HEURISTIC_ESTIMATED_COST * v2.distManhattan(target);
                 return (cost1 + heuristic1) - (cost2 + heuristic2);
             });
 
@@ -193,7 +193,7 @@ public class PathFind extends Thread {
             while (toProcess.size() > 0 && grid.getTile(target).travelFrom == null) {
                 long now = System.currentTimeMillis();
                 if (now - lastNotify >= Monotone.CONFIG.pathfindNotifyIntervalSeconds * 1000) {
-                    feedback.add(Text.literal(String.format("pathfinding (%s blocks explored) ...", blocksExplored)));
+                    feedback.add(Component.literal(String.format("pathfinding (%s blocks explored) ...", blocksExplored)));
                     lastNotify = now;
                 }
                 Vec3i pos = toProcess.remove();
@@ -224,21 +224,21 @@ public class PathFind extends Thread {
             path = new LinkedList<>();
             while (!pos.equals(start)) {
                 Tile t = grid.getTile(pos);
-                path.add(new Pair<>(pos, t));
+                path.add(new Tuple<>(pos, t));
                 pos = t.travelFrom;
                 if (pos == null) {
                     path = null;
-                    feedback.add(Text.literal(String.format("Unable to reach %s (%s) (%s blocks explored)", target, grid.getTile(target).type, blocksExplored)).formatted(Formatting.RED));
+                    feedback.add(Component.literal(String.format("Unable to reach %s (%s) (%s blocks explored)", target, grid.getTile(target).type, blocksExplored)).withStyle(ChatFormatting.RED));
                     return;
                 }
             }
             path = Lists.reverse(path);
 
-            feedback.add(Text.literal(String.format("Found a path of length %s to %s (%s blocks explored)", path.size(), target, blocksExplored)));
+            feedback.add(Component.literal(String.format("Found a path of length %s to %s (%s blocks explored)", path.size(), target, blocksExplored)));
         } catch (InterruptedException e) {
-            feedback.add(Text.literal(String.format("An exception occurred: %s", e)).formatted(Formatting.RED));
+            feedback.add(Component.literal(String.format("An exception occurred: %s", e)).withStyle(ChatFormatting.RED));
         } catch (Exception e) {
-            feedback.add(Text.literal(String.format("An exception occurred: %s", e)).formatted(Formatting.RED));
+            feedback.add(Component.literal(String.format("An exception occurred: %s", e)).withStyle(ChatFormatting.RED));
             throw e;
         } finally {
             //free up memory cause this thing gets really large

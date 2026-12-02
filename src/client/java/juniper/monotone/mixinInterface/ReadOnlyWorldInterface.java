@@ -1,17 +1,16 @@
 package juniper.monotone.mixinInterface;
 
 import java.util.List;
-
-import net.minecraft.block.BlockState;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import juniper.monotone.util.Tuple;
+import net.minecraft.world.level.block.state.BlockState;
 
 public interface ReadOnlyWorldInterface {
     public void enable();
 
     public void disable();
 
-    public List<Pair<BlockPos, BlockState>> getBlockChanges();
+    public List<Tuple<BlockPos, BlockState>> getBlockChanges();
 
     public void clearBlockChanges();
 }

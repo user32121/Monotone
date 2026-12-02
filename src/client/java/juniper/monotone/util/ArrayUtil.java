@@ -1,8 +1,7 @@
 package juniper.monotone.util;
 
 import java.util.function.Predicate;
-
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.Vec3i;
 
 public class ArrayUtil {
     public static <T> T get(T[][][] a, Vec3i i) {

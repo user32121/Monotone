@@ -23,8 +23,8 @@ import juniper.monotone.interaction.MaskDisplayType;
 import juniper.monotone.interaction.RegionMask;
 import juniper.monotone.interaction.RegionMaskAdapter;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 
 public class MonotoneConfig {
     public boolean runningTasks = false;
@@ -64,7 +64,7 @@ public class MonotoneConfig {
         }
     }
 
-    public static void save(MinecraftClient client) {
+    public static void save(Minecraft client) {
         Path filename = Paths.get("config", "monotone_config.json");
         try (FileWriter fw = new FileWriter(filename.toFile())) {
             gson.toJson(Monotone.CONFIG, fw);

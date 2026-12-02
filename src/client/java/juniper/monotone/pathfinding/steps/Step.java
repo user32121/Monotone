@@ -3,8 +3,8 @@ package juniper.monotone.pathfinding.steps;
 import org.jetbrains.annotations.Nullable;
 
 import juniper.monotone.pathfinding.GridView;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Vec3i;
 
 public interface Step {
     /**
@@ -21,5 +21,5 @@ public interface Step {
     /**
      * @return true if finished
      */
-    public boolean tick(MinecraftClient client, Vec3i destination);
+    public boolean tick(Minecraft client, Vec3i destination);
 }

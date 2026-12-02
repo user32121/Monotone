@@ -23,7 +23,7 @@ public class Monotone implements ClientModInitializer {
         LOGGER.info(MODID + " init");
 
         MonotoneCommand.init();
-        ClientTickEvents.START_WORLD_TICK.register(TaskQueue::tick);
+        ClientTickEvents.START_LEVEL_TICK.register(TaskQueue::tick);
         ClientLifecycleEvents.CLIENT_STOPPING.register(MonotoneConfig::save);
         AttackBlockCallback.EVENT.register(RegionMask::checkBreakMask);
         UseBlockCallback.EVENT.register(RegionMask::checkPlaceMask);

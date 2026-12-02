@@ -15,19 +15,19 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import juniper.monotone.util.Tuple;
 
 public enum RotationPlane {
     PITCH, YAW;
 
     public static class RotationPlaneArgument implements ArgumentType<RotationPlane> {
-        private static final DynamicCommandExceptionType EXCEPTION_TYPE = new DynamicCommandExceptionType(target -> Text.literal("Unknown rotation: " + target));
+        private static final DynamicCommandExceptionType EXCEPTION_TYPE = new DynamicCommandExceptionType(target -> Component.literal("Unknown rotation: " + target));
 
         @Override
         public RotationPlane parse(StringReader reader) throws CommandSyntaxException {
@@ -41,27 +41,27 @@ public enum RotationPlane {
 
         @Override
         public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-            return CommandSource.suggestMatching(Arrays.stream(values()).map(Object::toString).map(String::toLowerCase), builder);
+            return SharedSuggestionProvider.suggest(Arrays.stream(values()).map(Object::toString).map(String::toLowerCase), builder);
         }
     }
 
-    public static final Map<RotationPlane, Pair<Float, Float>> LIMITS = new HashMap<>();
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, RotationPlane> PLANE_ARG = ClientCommandManager.argument("plane", new RotationPlaneArgument());
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> MIN_ARG = ClientCommandManager.argument("min", FloatArgumentType.floatArg());
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> MAX_ARG = ClientCommandManager.argument("max", FloatArgumentType.floatArg());
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> DEVIANCE_ARG = ClientCommandManager.argument("deviance", FloatArgumentType.floatArg());
-    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> SOFTCAP_ARG = ClientCommandManager
+    public static final Map<RotationPlane, Tuple<Float, Float>> LIMITS = new HashMap<>();
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, RotationPlane> PLANE_ARG = ClientCommands.argument("plane", new RotationPlaneArgument());
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> MIN_ARG = ClientCommands.argument("min", FloatArgumentType.floatArg());
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> MAX_ARG = ClientCommands.argument("max", FloatArgumentType.floatArg());
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> DEVIANCE_ARG = ClientCommands.argument("deviance", FloatArgumentType.floatArg());
+    public static final RequiredArgumentBuilder<FabricClientCommandSource, Float> SOFTCAP_ARG = ClientCommands
             .argument("softcap_alpha", FloatArgumentType.floatArg());
 
     private static float softcap_alpha;
 
     public static int getLimit(CommandContext<FabricClientCommandSource> ctx) {
         RotationPlane plane = ctx.getArgument(PLANE_ARG.getName(), RotationPlane.class);
-        Pair<Float, Float> limit = RotationPlane.LIMITS.get(plane);
+        Tuple<Float, Float> limit = RotationPlane.LIMITS.get(plane);
         if (limit == null) {
-            ctx.getSource().sendFeedback(Text.literal(String.format("No limit for %s set", plane)));
+            ctx.getSource().sendFeedback(Component.literal(String.format("No limit for %s set", plane)));
         } else {
-            ctx.getSource().sendFeedback(Text.literal(String.format("Limit for %s is [%s, %s]", plane, limit.getLeft(), limit.getRight())));
+            ctx.getSource().sendFeedback(Component.literal(String.format("Limit for %s is [%s, %s]", plane, limit.getA(), limit.getB())));
         }
         return 1;
     }
@@ -69,18 +69,18 @@ public enum RotationPlane {
     public static int clearLimit(CommandContext<FabricClientCommandSource> ctx) {
         RotationPlane plane = ctx.getArgument(PLANE_ARG.getName(), RotationPlane.class);
         RotationPlane.LIMITS.remove(plane);
-        ctx.getSource().sendFeedback(Text.literal(String.format("Removed limit for %s", plane)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Removed limit for %s", plane)));
         return 1;
     }
 
     public static int setDeviance(CommandContext<FabricClientCommandSource> ctx, RotationPlane plane, float min,
             float max, float deviance, float alpha) {
-        Random rng = Random.create();
+        RandomSource rng = RandomSource.create();
         min += (rng.nextFloat() * 2 - 1) * deviance;
         max += (rng.nextFloat() * 2 - 1) * deviance;
-        LIMITS.put(plane, new Pair<Float, Float>(min, max));
+        LIMITS.put(plane, new Tuple<Float, Float>(min, max));
         RotationPlane.softcap_alpha = alpha;
-        ctx.getSource().sendFeedback(Text.literal(String.format("Limit for %s set to [%s, %s]", plane, min, max)));
+        ctx.getSource().sendFeedback(Component.literal(String.format("Limit for %s set to [%s, %s]", plane, min, max)));
         return 1;
     }
 
@@ -109,11 +109,11 @@ public enum RotationPlane {
     }
 
     public static float limitIfSet(RotationPlane plane, float value) {
-        Pair<Float, Float> limit = LIMITS.get(plane);
+        Tuple<Float, Float> limit = LIMITS.get(plane);
         if (limit == null) {
             return value;
         }
-        float clamped = MathHelper.clamp(value, limit.getLeft(), limit.getRight());
+        float clamped = Mth.clamp(value, limit.getA(), limit.getB());
         return (1 - softcap_alpha) * clamped + softcap_alpha * value;
     }
 }

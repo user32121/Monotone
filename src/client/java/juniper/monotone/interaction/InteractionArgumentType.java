@@ -1,8 +1,8 @@
 package juniper.monotone.interaction;
 
-import net.minecraft.command.argument.EnumArgumentType;
+import net.minecraft.commands.arguments.StringRepresentableArgument;
 
-public class InteractionArgumentType extends EnumArgumentType<InteractionType> {
+public class InteractionArgumentType extends StringRepresentableArgument<InteractionType> {
     public InteractionArgumentType() {
         super(InteractionType.CODEC, InteractionType::values);
     }

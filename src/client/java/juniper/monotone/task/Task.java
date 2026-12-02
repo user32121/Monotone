@@ -6,25 +6,25 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public interface Task {
     /**
      * Called before the first tick of a task
      */
-    public void prepare(MinecraftClient client);
+    public void prepare(Minecraft client);
 
     /**
      * Called every tick during a task
      * @return true if the task finished
      */
-    public boolean tick(MinecraftClient client);
+    public boolean tick(Minecraft client);
 
     public static interface TaskFactory<T extends Task> {
         public String getTaskName();
 
-        public Text getDescription();
+        public Component getDescription();
 
         public List<RequiredArgumentBuilder<FabricClientCommandSource, ?>> getArgs();
 

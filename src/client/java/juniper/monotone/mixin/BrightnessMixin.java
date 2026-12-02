@@ -2,20 +2,20 @@ package juniper.monotone.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import juniper.monotone.Monotone;
 import juniper.monotone.command.VisibilitySetting;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightmapRenderStateExtractor;
+import net.minecraft.client.renderer.state.LightmapRenderState;
 
-@Mixin(LightmapTextureManager.class)
+@Mixin(LightmapRenderStateExtractor.class)
 public class BrightnessMixin {
-    @ModifyVariable(method = "update", at = @At("STORE"), ordinal = 6)
-    private float getNightVisionStrength(float value) {
+    @Inject(method = "extract", at = @At("TAIL"))
+    private void forceNightVision(LightmapRenderState state, float partialTick, CallbackInfo ci) {
         if (Monotone.CONFIG.highlight.getOrDefault(VisibilitySetting.BRIGHT_VISION, false)) {
-            return 1;
-        } else {
-            return value;
+            state.nightVisionEffectIntensity = 1;
         }
     }
 }

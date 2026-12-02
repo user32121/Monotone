@@ -2,7 +2,7 @@ package juniper.monotone.pathfinding.steps;
 
 import juniper.monotone.pathfinding.GridView;
 import juniper.monotone.pathfinding.PathFind.Tile.TILE_TYPE;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.Vec3i;
 
 public class SprintStep implements SmoothStep {
     public Vec3i offset;
@@ -13,9 +13,9 @@ public class SprintStep implements SmoothStep {
 
     @Override
     public Vec3i getNewPos(GridView grid, Vec3i oldPos) throws InterruptedException {
-        Vec3i newPos = oldPos.add(offset);
-        if (!grid.hasTileType(newPos, TILE_TYPE.EMPTY) || !grid.hasTileType(newPos.up(), TILE_TYPE.EMPTY)
-                || !grid.hasTileType(newPos.down(), TILE_TYPE.FLOOR)) {
+        Vec3i newPos = oldPos.offset(offset);
+        if (!grid.hasTileType(newPos, TILE_TYPE.EMPTY) || !grid.hasTileType(newPos.above(), TILE_TYPE.EMPTY)
+                || !grid.hasTileType(newPos.below(), TILE_TYPE.FLOOR)) {
             return null;
         }
         return newPos;

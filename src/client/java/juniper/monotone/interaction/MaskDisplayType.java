@@ -1,15 +1,14 @@
 package juniper.monotone.interaction;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
 
-import net.minecraft.util.StringIdentifiable;
-
-public enum MaskDisplayType implements StringIdentifiable {
+public enum MaskDisplayType implements StringRepresentable {
     NONE("none"), UNMATCHING("unmatching"), BOUNDS("bounds");
 
     public static final Codec<MaskDisplayType> CODEC;
     static {
-        CODEC = StringIdentifiable.createCodec(MaskDisplayType::values);
+        CODEC = StringRepresentable.fromEnum(MaskDisplayType::values);
     }
     private final String id;
 
@@ -18,7 +17,7 @@ public enum MaskDisplayType implements StringIdentifiable {
     }
 
     @Override
-    public String asString() {
+    public String getSerializedName() {
         return id;
     }
 

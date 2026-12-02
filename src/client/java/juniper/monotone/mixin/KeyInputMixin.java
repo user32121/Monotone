@@ -6,29 +6,29 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import juniper.monotone.task.InputManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 
-@Mixin(KeyBinding.class)
+@Mixin(KeyMapping.class)
 public class KeyInputMixin {
-    @Inject(method = "isPressed", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isDown", at = @At("HEAD"), cancellable = true)
     private void isPressed(CallbackInfoReturnable<Boolean> info) {
-        KeyBinding self = (KeyBinding) (Object) this;
-        GameOptions options = MinecraftClient.getInstance().options;
-        if (InputManager.forward && self == options.forwardKey) {
+        KeyMapping self = (KeyMapping) (Object) this;
+        Options options = Minecraft.getInstance().options;
+        if (InputManager.forward && self == options.keyUp) {
             info.setReturnValue(true);
-        } else if (InputManager.back && self == options.backKey) {
+        } else if (InputManager.back && self == options.keyDown) {
             info.setReturnValue(true);
-        } else if (InputManager.left && self == options.leftKey) {
+        } else if (InputManager.left && self == options.keyLeft) {
             info.setReturnValue(true);
-        } else if (InputManager.right && self == options.rightKey) {
+        } else if (InputManager.right && self == options.keyRight) {
             info.setReturnValue(true);
-        } else if (InputManager.jump && self == options.jumpKey) {
+        } else if (InputManager.jump && self == options.keyJump) {
             info.setReturnValue(true);
-        } else if (InputManager.sprint && self == options.sprintKey) {
+        } else if (InputManager.sprint && self == options.keySprint) {
             info.setReturnValue(true);
-        } else if (InputManager.sneak && self == options.sneakKey) {
+        } else if (InputManager.sneak && self == options.keyShift) {
             info.setReturnValue(true);
         }
     }
